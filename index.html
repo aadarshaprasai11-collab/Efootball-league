@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Somewhere in the Universe — A Code Confession</title>
+<style>
+:root{--bg:#020713;--blue:#347cff;--cyan:#71f5e8;--gold:#ffd77b}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#d7f5ff;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+body{background:radial-gradient(ellipse at 50% 52%,#0b2140 0,#061329 32%,#020713 72%)}
+#sky{position:fixed;inset:0;width:100%;height:100%;opacity:.95}
+.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse,transparent 35%,rgba(0,0,0,.25) 75%,rgba(0,0,0,.72) 130%)}
+.aurora{position:fixed;width:70vw;height:35vh;left:15vw;top:27vh;background:radial-gradient(ellipse,rgba(18,119,255,.12),transparent 68%);filter:blur(35px);animation:breath 8s ease-in-out infinite alternate}
+@keyframes breath{to{transform:translate(3vw,-2vh) scale(1.18);opacity:.55}}
+.stage{position:absolute;inset:0;display:grid;place-items:center;padding:6vh 5vw}
+.editor{position:relative;width:min(940px,100%);height:min(62vh,760px);min-height:360px;transform:perspective(1200px) rotateX(2deg);border:1px solid rgba(115,181,255,.12);border-radius:12px;background:linear-gradient(145deg,rgba(5,17,36,.58),rgba(2,9,22,.25));box-shadow:0 30px 100px rgba(0,0,0,.45),0 0 70px rgba(28,111,255,.08);overflow:hidden;backdrop-filter:blur(5px)}
+.editor:before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 20%,rgba(71,148,255,.035) 48%,transparent 70%);pointer-events:none}
+.topbar{height:38px;display:flex;align-items:center;gap:7px;padding:0 15px;border-bottom:1px solid rgba(127,180,255,.1);color:#7391b8;font:11px system-ui;letter-spacing:.12em}
+.dot{width:7px;height:7px;border-radius:50%;background:#31527a;box-shadow:0 0 9px #31527a}
+.filename{margin-left:10px;opacity:.8}
+.code-wrap{position:absolute;inset:38px 0 0;overflow:hidden;padding:32px 0 90px}
+.code{position:absolute;left:0;right:0;top:32px;will-change:transform}
+.line{height:clamp(32px,5.2vh,48px);display:flex;align-items:center;white-space:pre;font-size:clamp(13px,2.1vw,21px);letter-spacing:.015em;color:#5d91a8;text-shadow:0 0 12px rgba(63,192,220,.12);opacity:.58;transition:opacity .5s}
+.line .num{width:58px;flex:none;text-align:right;padding-right:22px;color:#31506d;font-size:.72em;opacity:.7}
+.line.active{opacity:1;color:#b6f8ff;text-shadow:0 0 15px rgba(69,205,255,.4)}
+.line.active:before{content:"";position:absolute;left:0;right:0;height:clamp(32px,5.2vh,48px);background:linear-gradient(90deg,rgba(25,91,190,.28),rgba(22,104,220,.17) 65%,rgba(25,91,190,.04));border-top:1px solid rgba(93,169,255,.13);border-bottom:1px solid rgba(93,169,255,.13);z-index:-1;box-shadow:0 0 24px rgba(24,105,255,.13)}
+.kw{color:#b7a0ff}.fn{color:#70d8ff}.str{color:#a8e6a1}.gold{color:var(--gold)}.comment{color:#59758b}
+.cursor{display:inline-block;width:2px;height:1.05em;background:#b8faff;vertical-align:-.16em;margin-left:2px;box-shadow:0 0 12px #4deaff;animation:blink 1s steps(2,start) infinite}
+@keyframes blink{to{visibility:hidden}}
+.caption{position:absolute;bottom:7vh;left:0;right:0;text-align:center;padding:0 18px;color:#d5f8ff;font:clamp(12px,2vw,16px) system-ui;letter-spacing:.32em;text-transform:uppercase;opacity:.62}
+.caption span{color:#7ddcff}
+.controls{position:fixed;z-index:5;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid rgba(129,183,255,.18);border-radius:999px;background:rgba(3,12,27,.72);backdrop-filter:blur(16px);box-shadow:0 8px 35px #0008}
+button,.upload{border:0;border-radius:999px;background:rgba(55,119,220,.2);color:#c9efff;padding:9px 14px;font:12px system-ui;cursor:pointer}
+button:hover,.upload:hover{background:rgba(55,150,255,.35)}
+#music{display:none}.upload{display:inline-block}
+.status{font:10px system-ui;color:#7798b7;padding:0 7px;white-space:nowrap}
+@media(max-width:600px){.stage{padding:5vh 3vw}.editor{height:61vh;min-height:340px}.line .num{width:39px;padding-right:12px}.caption{bottom:11vh;letter-spacing:.2em}.controls{bottom:12px}.status{display:none}}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas><div class="aurora"></div><div class="vignette"></div>
+<main class="stage">
+ <section class="editor" aria-label="Animated code editor">
+  <div class="topbar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="filename">a_little_universe.py</span><span style="margin-left:auto">UTF-8&nbsp;&nbsp; PYTHON</span></div>
+  <div class="code-wrap"><div class="code" id="code"></div></div>
+ </section>
+</main>
+<div class="caption" id="caption">some feelings are <span>beautifully</span> impossible to compile</div>
+<div class="controls">
+ <button id="play">↻ Replay</button>
+ <label class="upload" for="music">♫ Add audio</label><input id="music" type="file" accept="audio/*">
+ <button id="mute">Sound: off</button><span class="status" id="status">A QUIET CONFESSION</span>
+</div>
+<audio id="audio" loop></audio>
+<script>
+const source = [
+'# a small program about an extraordinary person',
+'',
+'<span class="kw">class</span> <span class="fn">MyUniverse</span>:',
+'    <span class="kw">def</span> <span class="fn">__init__</span>(self):',
+'        self.calm = <span class="str">"a little more peaceful"</span>',
+'        self.days = <span class="str">"a little more golden"</span>',
+'        self.favourite_constant = <span class="str">"you"</span>',
+'',
+'    <span class="kw">def</span> <span class="fn">explain_this_feeling</span>(self):',
+'        <span class="kw">if</span> you_are_near:',
+'            return <span class="str">"even silence feels like music"</span>',
+'',
+'        <span class="kw">for</span> memory <span class="kw">in</span> little_moments:',
+'            self.heart.save(memory)',
+'',
+'        <span class="comment"># no algorithm could have planned this</span>',
+'        <span class="kw">while</span> stars.keep_shining():',
+'            print(<span class="str">"the world feels softer somehow"</span>)',
+'',
+'<span class="kw">def</span> <span class="fn">final_thought</span>():',
+'    reasons = [<span class="str">"your laughter"</span>, <span class="str">"your kindness"</span>,',
+'               <span class="str">"the little things you do"</span>]',
+'',
+'    <span class="kw">if</span> reasons:',
+'        <span class="kw">return</span> <span class="gold">"you make ordinary moments glow."</span>',
+'',
+'<span class="comment"># and if the universe asks me to explain...</span>',
+'answer = <span class="str">"I would still choose this moment."</span>',
+'',
+'<span class="kw">print</span>(answer)  <span class="comment"># end of program, not the feeling</span>'
+];
+const code=document.querySelector('#code'), wrap=document.querySelector('.code-wrap');
+let lineIndex=0,charIndex=0,timer=null,done=false;
+function makeLine(i){const el=document.createElement('div');el.className='line';el.innerHTML=`<span class="num">${String(i+1).padStart(2,'0')}</span><span class="content"></span>`;code.appendChild(el);return el}
+function typeNext(){
+ if(done)return;
+ let line=code.lastElementChild;
+ if(!line || lineIndex>=source.length){finish();return}
+ let raw=source[lineIndex];
+ if(charIndex===0){line=makeLine(lineIndex);line.classList.add('active')}
+ const content=line.querySelector('.content');
+ // Type plain text while preserving syntax markup at completion of each line.
+ const plain=raw.replace(/<[^>]*>/g,'');
+ if(charIndex<plain.length){
+   content.textContent=plain.slice(0,charIndex+1);
+   charIndex++;
+   scrollToActive();
+   timer=setTimeout(typeNext, raw.length>45?27:42);
+ }else{
+   content.innerHTML=raw || '&nbsp;';
+   line.classList.remove('active');
+   lineIndex++;charIndex=0;
+   if(lineIndex<source.length){makeLine(lineIndex).classList.add('active');timer=setTimeout(typeNext,raw===''?180:280)}
+   else finish();
+ }
+}
+function scrollToActive(){
+ const active=code.lastElementChild;
+ const desired=Math.max(0,active.offsetTop-wrap.clientHeight*.53);
+ code.style.transform=`translateY(${-desired}px)`;
+}
+function finish(){done=true;document.querySelector('#status').textContent='COMPILED WITH FEELING';document.querySelector('#caption').innerHTML='some things are <span>better felt</span> than explained'}
+function replay(){clearTimeout(timer);code.innerHTML='';code.style.transform='translateY(0)';lineIndex=0;charIndex=0;done=false;document.querySelector('#caption').innerHTML='some feelings are <span>beautifully</span> impossible to compile';document.querySelector('#status').textContent='A QUIET CONFESSION';typeNext()}
+document.querySelector('#play').onclick=replay;
+const audio=document.querySelector('#audio');let muted=true;
+document.querySelector('#mute').onclick=()=>{muted=!muted;audio.muted=muted;document.querySelector('#mute').textContent='Sound: '+(muted?'off':'on');if(!muted&&audio.src)audio.play().catch(()=>{})};
+document.querySelector('#music').onchange=e=>{const f=e.target.files[0];if(!f)return;audio.src=URL.createObjectURL(f);audio.muted=muted;audio.play().catch(()=>{});document.querySelector('#status').textContent='YOUR AUDIO LOADED'};
+const canvas=document.querySelector('#sky'),ctx=canvas.getContext('2d');let stars=[];
+function resize(){canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);stars=Array.from({length:Math.min(190,Math.floor(innerWidth/5))},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*1.25+.2,a:Math.random()*.65+.12,p:Math.random()*6.28,s:Math.random()*.22+.04}))}
+function draw(t){ctx.clearRect(0,0,innerWidth,innerHeight);for(const s of stars){const pulse=.55+.45*Math.sin(t*.0007+s.p);ctx.globalAlpha=s.a*pulse;ctx.fillStyle='#a8dfff';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill();s.y-=s.s*.12;if(s.y<0)s.y=innerHeight}ctx.globalAlpha=1;requestAnimationFrame(draw)}
+addEventListener('resize',resize);resize();requestAnimationFrame(draw);typeNext();
+</script>
+</body></html>
